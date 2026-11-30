@@ -1,0 +1,117 @@
+import os
+import json
+import customtkinter as ctk
+
+from ui.theme import THEME
+from ui.mpl_style import aplicar_tema
+from ui.components.sidebar import Sidebar
+from ui.views.home_view import HomeView
+from ui.views.biseccion_view import BiseccionView
+from ui.views.falsa_posicion_view import FalsaPosicionView
+from ui.views.secante_view import SecanteView
+from ui.views.comparacion_view import ComparacionView
+
+
+class MetLabApp(ctk.CTk):
+    """Ventana principal de MetLab con soporte de temas y enrutador de vistas."""
+    CONFIG_FILE = os.path.expanduser("~/.metlab_config.json")
+
+    def __init__(self):
+        super().__init__()
+        self.title("MetLab - Laboratorio de Métodos Numéricos")
+        self.geometry("1280x800")
+        self.minsize(1100, 700)
+
+        # Cargar preferencia de tema guardada
+        modo_guardado = self._cargar_preferencia_tema()
+        ctk.set_appearance_mode(modo_guardado)
+        ctk.set_default_color_theme("blue")
+        aplicar_tema(modo_guardado)
+
+        self._centrar_ventana(1280, 800)
+        self._crear_layout()
+
+        # Ajustar estado del switch
+        if modo_guardado.lower() == "dark":
+            self.sidebar.switch_theme.select()
+        else:
+            self.sidebar.switch_theme.deselect()
+
+    def _centrar_ventana(self, ancho, alto):
+        self.update_idletasks()
+        pantalla_w = self.winfo_screenwidth()
+        pantalla_h = self.winfo_screenheight()
+        x = max(0, int((pantalla_w - ancho) / 2))
+        y = max(0, int((pantalla_h - alto) / 2))
+        self.geometry(f"{ancho}x{alto}+{x}+{y}")
+
+    def _cargar_preferencia_tema(self):
+        try:
+            if os.path.exists(self.CONFIG_FILE):
+                with open(self.CONFIG_FILE, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    return data.get("theme", "Light")
+        except Exception:
+            pass
+        return "Light"
+
+    def _guardar_preferencia_tema(self, modo):
+        try:
+            with open(self.CONFIG_FILE, "w", encoding="utf-8") as f:
+                json.dump({"theme": modo}, f)
+        except Exception:
+            pass
+
+    def _crear_layout(self):
+        # 1. Sidebar izquierda fija
+        self.sidebar = Sidebar(
+            master=self,
+            on_navigate=self.navegar_a,
+            on_toggle_theme=self.alternar_tema
+        )
+        self.sidebar.pack(side="left", fill="y")
+
+        # 2. Contenedor de vistas
+        self.contenedor_vistas = ctk.CTkFrame(self, fg_color=THEME["bg_app"], corner_radius=0)
+        self.contenedor_vistas.pack(side="right", fill="both", expand=True)
+
+        # Instanciar vistas
+        self.vistas = {
+            "home": HomeView(self.contenedor_vistas, on_select_method=self._on_select_from_home),
+            "biseccion": BiseccionView(self.contenedor_vistas),
+            "falsa_posicion": FalsaPosicionView(self.contenedor_vistas),
+            "secante": SecanteView(self.contenedor_vistas),
+            "comparacion": ComparacionView(self.contenedor_vistas),
+        }
+
+        self.vista_actual = None
+        self.navegar_a("home")
+
+    def _on_select_from_home(self, clave):
+        self.sidebar.set_active(clave)
+        self.navegar_a(clave)
+
+    def navegar_a(self, clave):
+        if self.vista_actual == clave:
+            return
+
+        # Ocultar vista previa
+        if self.vista_actual and self.vista_actual in self.vistas:
+            self.vistas[self.vista_actual].pack_forget()
+
+        # Mostrar nueva vista con transición limpia
+        vista = self.vistas.get(clave)
+        if vista:
+            vista.pack(fill="both", expand=True)
+            self.vista_actual = clave
+
+    def alternar_tema(self):
+        nuevo_modo = "Dark" if self.sidebar.switch_theme.get() == 1 else "Light"
+        ctk.set_appearance_mode(nuevo_modo)
+        self._guardar_preferencia_tema(nuevo_modo)
+        aplicar_tema(nuevo_modo)
+
+        # Notificar a las vistas para refrescar tablas y gráficas
+        for vista in self.vistas.values():
+            if hasattr(vista, "actualizar_estilo_modo"):
+                vista.actualizar_estilo_modo(nuevo_modo)
