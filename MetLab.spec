@@ -1,4 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
 from PyInstaller.utils.hooks import collect_all
 
 ctk_datas, ctk_binaries, ctk_hiddenimports = collect_all('customtkinter')
@@ -50,7 +51,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name='MetLab',
-    icon='assets/MetLab.ico',
+    icon='assets/MetLab.ico' if os.path.exists('assets/MetLab.ico') else None,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

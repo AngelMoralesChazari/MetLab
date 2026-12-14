@@ -1,4 +1,7 @@
+import os
+import sys
 import customtkinter as ctk
+from PIL import Image
 from ui.theme import THEME, FONTS, RADIUS
 
 
@@ -47,9 +50,21 @@ class Sidebar(ctk.CTkFrame):
         self.brand_frame = ctk.CTkFrame(self.top, fg_color="transparent")
         self.brand_frame.pack(side="left", fill="both", expand=True)
 
+        base_dir = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+        icon_path = os.path.join(base_dir, "assets", "MetLab.png")
+        logo_img = None
+        if os.path.exists(icon_path):
+            try:
+                pil_img = Image.open(icon_path)
+                logo_img = ctk.CTkImage(light_image=pil_img, dark_image=pil_img, size=(24, 24))
+            except Exception:
+                logo_img = None
+
         self.lbl_logo = ctk.CTkLabel(
             self.brand_frame,
-            text="🔬 MetLab",
+            text=" MetLab" if logo_img else "🔬 MetLab",
+            image=logo_img,
+            compound="left",
             font=ctk.CTkFont(family=FONTS["hero_title"][0], size=18, weight="bold"),
             text_color=THEME["accent_primary"]
         )
