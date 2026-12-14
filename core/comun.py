@@ -31,7 +31,13 @@ def parsear_tolerancia(texto):
 
 def _entorno_math():
     permitidos = {k: getattr(math, k) for k in dir(math) if not k.startswith("_")}
-    permitidos.update({"abs": abs, "ln": math.log})
+    permitidos.update({
+        "abs": abs,
+        "ln": math.log,
+        "E": math.e,
+        "cbrt": lambda v: (v ** (1.0 / 3.0)) if v >= 0 else -((-v) ** (1.0 / 3.0)),
+        "root": lambda v, n=3: (v ** (1.0 / n)) if (v >= 0 or n % 2 == 0) else -((-v) ** (1.0 / n)),
+    })
     return permitidos
 
 def crear_funcion(texto):
