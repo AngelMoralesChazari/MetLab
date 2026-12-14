@@ -72,7 +72,7 @@ class PlotPanel(ctk.CTkFrame):
 
     def reset_zoom(self):
         if self.current_draw_callback:
-            self.current_draw_callback()
+            self.redibujar()
 
     def guardar_grafica(self):
         archivo = filedialog.asksaveasfilename(
@@ -93,3 +93,4 @@ class PlotPanel(ctk.CTkFrame):
             self.current_draw_callback(self.fig)
             self.fig.tight_layout()
             self.canvas.draw()
+            self.canvas_widget.update_idletasks()

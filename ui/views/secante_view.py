@@ -105,7 +105,7 @@ class SecanteView(BaseMethodView):
 
     def _get_columnas_tabla(self):
         cols = ("i", "xp", "xc", "xn", "fc", "fn", "err", "errrel")
-        heads = ("i", "x_{i-1}", "x_i", "x_{i+1}", "f(x_i)", "f(x_{i+1})", "Error Abs. |x_{i+1}-x_i|", "Error Rel. %")
+        heads = ("i", "xᵢ₋₁", "xᵢ", "xᵢ₊₁", "f(xᵢ)", "f(xᵢ₊₁)", "Error Abs. |xᵢ₊₁ − xᵢ|", "Error Rel. %")
         widths = {"i": 35, "xp": 70, "xc": 70, "xn": 80, "fc": 75, "fn": 75, "err": 110, "errrel": 90}
         return cols, heads, widths
 
@@ -193,10 +193,13 @@ class SecanteView(BaseMethodView):
         ax1.legend(loc="best")
 
         ns = [r[0] for r in filas]
-        errs = [r[7] for r in filas]
-        ax2.plot(ns, errs, "o-", color=self.accent_color[0], lw=1.8, ms=4)
-        ax2.fill_between(ns, errs, color=self.accent_color[0], alpha=0.15)
+        errs = [max(r[7], 1e-16) for r in filas]
+        diverge = len(errs) >= 2 and errs[-1] > errs[0] * 1.05
+        color_err = "#DC2626" if diverge else self.accent_color[0]
+        titulo_err = "Divergencia del Error Absoluto" if diverge else "Convergencia del Error Absoluto"
+        ax2.plot(ns, errs, "o-", color=color_err, lw=1.8, ms=4)
+        ax2.fill_between(ns, errs, color=color_err, alpha=0.15)
         ax2.set_yscale("log")
-        ax2.set_title("Convergencia del Error Absoluto")
+        ax2.set_title(titulo_err)
         ax2.set_xlabel("Iteración (i)")
         ax2.set_ylabel("Error (log)")

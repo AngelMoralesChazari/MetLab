@@ -158,15 +158,17 @@ class BaseMethodView(ctk.CTkFrame):
             filas, raiz, motivo = self._algoritmo(**datos)
             self.filas_resultado = filas
             self.raiz_resultado = raiz
-            self.func_actual = datos["f"]
+            self.func_actual = datos.get("f") or datos.get("g")
 
             # Actualizar stats
             ult = filas[-1]
-            self.stat_raiz.set_value(f"{raiz:.7f}")
-            self.stat_fx.set_value(f"{datos['f'](raiz):.2e}")
+            raiz_txt = f"{raiz:.4e}" if (abs(raiz) >= 1e6 or (0 < abs(raiz) < 1e-6)) else f"{raiz:.7f}"
+            self.stat_raiz.set_value(raiz_txt)
+            res_val = datos["f"](raiz) if "f" in datos else (datos["g"](raiz) - raiz)
+            self.stat_fx.set_value(f"{res_val:.2e}")
             self.stat_iters.set_value(str(len(filas)))
-            self.stat_error.set_value(f"{ult[7]:.2e}")
-            self.stat_paro.set_value(motivo[:26] + ("..." if len(motivo) > 26 else ""))
+            self.stat_error.set_value(f"{ult[-2]:.2e}")
+            self.stat_paro.set_value(motivo)
 
             # Llenar tabla
             self.tabla.limpiar()

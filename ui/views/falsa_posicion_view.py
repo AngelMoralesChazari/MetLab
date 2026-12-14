@@ -30,14 +30,14 @@ class FalsaPosicionView(BaseMethodView):
         self.campos_entry["f"] = self.entry_f
 
         # xl
-        ctk.CTkLabel(grid, text="x_l =", font=ctk.CTkFont(family=FONTS["body_bold"][0], size=12, weight="bold"), text_color=THEME["text_main"]).grid(row=0, column=2, padx=(0, 4), sticky="e")
+        ctk.CTkLabel(grid, text="xₗ =", font=ctk.CTkFont(family=FONTS["body_bold"][0], size=12, weight="bold"), text_color=THEME["text_main"]).grid(row=0, column=2, padx=(0, 4), sticky="e")
         self.entry_xl = ctk.CTkEntry(grid, width=70, corner_radius=RADIUS["input"], placeholder_text="2")
         self.entry_xl.insert(0, "2")
         self.entry_xl.grid(row=0, column=3, padx=(0, 10))
         self.campos_entry["xl"] = self.entry_xl
 
         # xu
-        ctk.CTkLabel(grid, text="x_u =", font=ctk.CTkFont(family=FONTS["body_bold"][0], size=12, weight="bold"), text_color=THEME["text_main"]).grid(row=0, column=4, padx=(0, 4), sticky="e")
+        ctk.CTkLabel(grid, text="xᵤ =", font=ctk.CTkFont(family=FONTS["body_bold"][0], size=12, weight="bold"), text_color=THEME["text_main"]).grid(row=0, column=4, padx=(0, 4), sticky="e")
         self.entry_xu = ctk.CTkEntry(grid, width=70, corner_radius=RADIUS["input"], placeholder_text="3")
         self.entry_xu.insert(0, "3")
         self.entry_xu.grid(row=0, column=5, padx=(0, 10))
@@ -105,7 +105,7 @@ class FalsaPosicionView(BaseMethodView):
 
     def _get_columnas_tabla(self):
         cols = ("i", "xl", "xu", "xr", "fl", "fu", "fxr", "err", "errrel")
-        heads = ("i", "x_l", "x_u", "x_r", "f(x_l)", "f(x_u)", "f(x_r)", "Error Abs. |xr-xr_ant|", "Error Rel. %")
+        heads = ("i", "xₗ", "xᵤ", "xᵣ", "f(xₗ)", "f(xᵤ)", "f(xᵣ)", "Error Abs. |xᵣ − xᵣ₋₁|", "Error Rel. %")
         widths = {"i": 35, "xl": 70, "xu": 70, "xr": 80, "fl": 75, "fu": 75, "fxr": 75, "err": 110, "errrel": 90}
         return cols, heads, widths
 
@@ -120,18 +120,18 @@ class FalsaPosicionView(BaseMethodView):
             xl = float(self.entry_xl.get())
         except ValueError:
             self.entry_xl.configure(border_color=THEME["error"])
-            raise ValueError("El valor de 'x_l' debe ser un número válido.")
+            raise ValueError("El valor de 'xₗ' debe ser un número válido.")
 
         try:
             xu = float(self.entry_xu.get())
         except ValueError:
             self.entry_xu.configure(border_color=THEME["error"])
-            raise ValueError("El valor de 'x_u' debe ser un número válido.")
+            raise ValueError("El valor de 'xᵤ' debe ser un número válido.")
 
         if xl >= xu:
             self.entry_xl.configure(border_color=THEME["error"])
             self.entry_xu.configure(border_color=THEME["error"])
-            raise ValueError("Debe cumplirse que x_l < x_u.")
+            raise ValueError("Debe cumplirse que xₗ < xᵤ.")
 
         try:
             tol = parsear_tolerancia(self.entry_tol.get())

@@ -1,11 +1,12 @@
 import customtkinter as ctk
 from ui.theme import THEME, FONTS, RADIUS
 
+
 class Sidebar(ctk.CTkFrame):
     """
-    Barra lateral con soporte de colapso y expansión dinámica:
-    - Estado expandido: 220px con textos, íconos y logo.
-    - Estado colapsado: 68px solo con íconos compactos para maximizar el espacio de trabajo.
+    Barra lateral colapsable con menú scrollable para todos los métodos numéricos:
+    - Estado expandido: 220px
+    - Estado colapsado: 68px
     """
     WIDTH_EXPANDED = 220
     WIDTH_COLLAPSED = 68
@@ -25,13 +26,10 @@ class Sidebar(ctk.CTkFrame):
         self.on_toggle_theme = on_toggle_theme
         self.is_collapsed = False
 
-        # -------------------------------------------------------------
         # TOP HEADER: LOGO Y BOTÓN HAMBURGUESA / COLAPSO
-        # -------------------------------------------------------------
         self.top = ctk.CTkFrame(self, fg_color="transparent")
-        self.top.pack(fill="x", padx=10, pady=(16, 12))
+        self.top.pack(fill="x", padx=10, pady=(14, 10))
 
-        # Botón para colapsar/expandir el panel
         self.btn_toggle = ctk.CTkButton(
             self.top,
             text="☰",
@@ -67,49 +65,79 @@ class Sidebar(ctk.CTkFrame):
 
         # Separador
         self.sep = ctk.CTkFrame(self, height=1, fg_color=THEME["border"])
-        self.sep.pack(fill="x", padx=12, pady=(0, 12))
+        self.sep.pack(fill="x", padx=12, pady=(0, 6))
 
-        # Menú de navegación
-        self.lbl_menu = ctk.CTkLabel(
-            self,
-            text="NAVEGACIÓN",
-            font=ctk.CTkFont(family=FONTS["badge"][0], size=9, weight="bold"),
-            text_color=THEME["text_muted"]
-        )
-        self.lbl_menu.pack(anchor="w", padx=16, pady=(0, 6))
+        # Área scrollable de navegación
+        self.nav_scroll = ctk.CTkScrollableFrame(self, fg_color="transparent")
+        self.nav_scroll.pack(fill="both", expand=True, padx=2, pady=2)
 
         self.btn_items = {}
-        self.rutas = [
-            ("home", "🏠", "Inicio", THEME["accent_primary"]),
-            ("biseccion", "◤", "Bisección", THEME["accent_biseccion"]),
-            ("falsa_posicion", "◇", "Falsa Posición", THEME["accent_falsa_posicion"]),
-            ("secante", "≈", "Secante", THEME["accent_secante"]),
-            ("comparacion", "⚡", "Comparar", THEME["accent_comparar"]),
+        self.section_labels = []
+
+        secciones = [
+            (None, [
+                ("home", "🏠", "Inicio", THEME["accent_primary"]),
+            ]),
+            ("CERRADOS", [
+                ("biseccion", "◤", "Bisección", THEME["accent_biseccion"]),
+                ("falsa_posicion", "◇", "Falsa Posición", THEME["accent_falsa_posicion"]),
+            ]),
+            ("ABIERTOS (1 EC.)", [
+                ("punto_fijo", "↻", "Punto Fijo", THEME["accent_punto_fijo"]),
+                ("newton_raphson", "📐", "Newton-Raphson", THEME["accent_newton"]),
+                ("secante", "≈", "Secante", THEME["accent_secante"]),
+                ("secante_modificado", "δ", "Secante Mod.", THEME["accent_secante_mod"]),
+            ]),
+            ("RAÍCES MÚLTIPLES", [
+                ("nr_multiplicidad", "m×", "N-R Multip. (m)", THEME["accent_multiples"]),
+                ("nr_auxiliar_u", "u(x)", "N-R Aux. u(x)", THEME["accent_multiples"]),
+                ("secante_multiples", "≈u", "Secante u(x)", THEME["accent_multiples"]),
+            ]),
+            ("SISTEMAS", [
+                ("punto_fijo_sistema", "{G}", "Punto Fijo Sist.", THEME["accent_sistemas"]),
+                ("newton_sistema", "J(X)", "Newton Sistemas", THEME["accent_sistemas"]),
+            ]),
+            ("ANÁLISIS", [
+                ("comparacion", "⚡", "Comparar", THEME["accent_comparar"]),
+            ]),
         ]
 
-        for clave, icon, label, acento in self.rutas:
-            btn = ctk.CTkButton(
-                self,
-                text=f"{icon}  {label}",
-                font=ctk.CTkFont(family=FONTS["body_bold"][0], size=12, weight="bold"),
-                anchor="w",
-                height=38,
-                corner_radius=RADIUS["button"],
-                fg_color="transparent",
-                text_color=THEME["text_main"],
-                hover_color=THEME["bg_surface_subtle"],
-                command=lambda c=clave: self._click_nav(c)
-            )
-            btn.pack(fill="x", padx=10, pady=3)
-            self.btn_items[clave] = (btn, icon, label, acento)
+        for sec_titulo, items in secciones:
+            lbl = None
+            if sec_titulo:
+                lbl = ctk.CTkLabel(
+                    self.nav_scroll,
+                    text=sec_titulo,
+                    font=ctk.CTkFont(family=FONTS["badge"][0], size=9, weight="bold"),
+                    text_color=THEME["text_muted"]
+                )
+                lbl.pack(anchor="w", padx=10, pady=(10, 3))
 
-        # Espacio expandible
-        spacer = ctk.CTkFrame(self, fg_color="transparent")
-        spacer.pack(fill="both", expand=True)
+            first_btn = None
+            for clave, icon, label, acento in items:
+                btn = ctk.CTkButton(
+                    self.nav_scroll,
+                    text=f"{icon}  {label}",
+                    font=ctk.CTkFont(family=FONTS["body_bold"][0], size=11, weight="bold"),
+                    anchor="w",
+                    height=32,
+                    corner_radius=RADIUS["button"],
+                    fg_color="transparent",
+                    text_color=THEME["text_main"],
+                    hover_color=THEME["bg_surface_subtle"],
+                    command=lambda c=clave: self._click_nav(c)
+                )
+                btn.pack(fill="x", padx=6, pady=2)
+                if first_btn is None:
+                    first_btn = btn
+                self.btn_items[clave] = (btn, icon, label, acento)
+
+            if lbl is not None and first_btn is not None:
+                self.section_labels.append((lbl, first_btn))
 
         # Bottom Frame (Switch de Tema)
         self.bottom_frame = ctk.CTkFrame(self, fg_color="transparent")
-        self.bottom_frame.pack(fill="x", padx=12, pady=16)
+        self.bottom_frame.pack(fill="x", padx=12, pady=12)
 
         self.switch_theme = ctk.CTkSwitch(
             self.bottom_frame,
@@ -130,17 +158,17 @@ class Sidebar(ctk.CTkFrame):
         if self.is_collapsed:
             self.configure(width=self.WIDTH_COLLAPSED)
             self.brand_frame.pack_forget()
-            self.lbl_menu.pack_forget()
+            for lbl, _ in self.section_labels:
+                lbl.pack_forget()
             self.switch_theme.configure(text="")
-            # En modo colapsado, mostrar solo los íconos centrados
             for k, (btn, icon, label, acento) in self.btn_items.items():
                 btn.configure(text=icon, anchor="center")
         else:
             self.configure(width=self.WIDTH_EXPANDED)
             self.brand_frame.pack(side="left", fill="both", expand=True)
-            self.lbl_menu.pack(anchor="w", padx=16, pady=(0, 6))
+            for lbl, first_btn in self.section_labels:
+                lbl.pack(anchor="w", padx=10, pady=(10, 3), before=first_btn)
             self.switch_theme.configure(text="Modo Oscuro")
-            # En modo expandido, restaurar ícono y texto
             for k, (btn, icon, label, acento) in self.btn_items.items():
                 btn.configure(text=f"{icon}  {label}", anchor="w")
 

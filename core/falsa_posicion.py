@@ -14,12 +14,12 @@ def falsa_posicion(f, xl, xu, max_iter=100, tol=0.0, criterio_error="absoluto"):
 
     filas = []
     xr_ant = None
-    motivo = "Se alcanzó el número máximo de iteraciones"
+    motivo = "Máx. iteraciones"
 
     for i in range(1, max_iter + 1):
         denominador = fl - fu
         if denominador == 0:
-            motivo = f"División por cero en iteración {i} (f(xl) == f(xu))."
+            motivo = f"División por cero (it. {i})"
             break
 
         xr = xu - (fu * (xl - xu)) / denominador
@@ -31,15 +31,15 @@ def falsa_posicion(f, xl, xu, max_iter=100, tol=0.0, criterio_error="absoluto"):
         filas.append((i, xl, xu, xr, fl, fu, fxr, err_abs, err_rel_pct))
 
         if fxr == 0:
-            motivo = "Se encontró la raíz exacta (f(xr) = 0)"
+            motivo = "Raíz exacta (f(xᵣ) = 0)"
             break
 
         if tol > 0:
             if criterio_error == "absoluto" and err_abs <= tol:
-                motivo = f"Se alcanzó la tolerancia en Error Absoluto (|xr_{{i}} - xr_{{i-1}}| <= {tol:g})"
+                motivo = f"Tol. alcanzada (≤ {tol:g})"
                 break
             elif criterio_error == "porcentual" and (err_rel_pct is not None and err_rel_pct <= tol):
-                motivo = f"Se alcanzó la tolerancia en Error Relativo ({err_rel_pct:.4f}% <= {tol:g}%)"
+                motivo = f"Tol. % alcanzada (≤ {tol:g}%)"
                 break
 
         if fl * fxr < 0:

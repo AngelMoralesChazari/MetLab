@@ -14,7 +14,7 @@ def biseccion(f, a, b, max_iter=100, tol=0.0, criterio_error="absoluto"):
 
     filas = []
     c_ant = None
-    motivo = "Se alcanzó el número máximo de iteraciones"
+    motivo = "Máx. iteraciones"
 
     for n in range(1, max_iter + 1):
         c = (a + b) / 2.0
@@ -26,15 +26,15 @@ def biseccion(f, a, b, max_iter=100, tol=0.0, criterio_error="absoluto"):
         filas.append((n, a, b, c, fa, fb, fc, err_abs, err_rel_pct))
 
         if fc == 0:
-            motivo = "Se encontró la raíz exacta (f(c) = 0)"
+            motivo = "Raíz exacta (f(c) = 0)"
             break
 
         if tol > 0:
             if criterio_error == "absoluto" and err_abs <= tol:
-                motivo = f"Se alcanzó la tolerancia en Error Absoluto (|b - a|/2 <= {tol:g})"
+                motivo = f"Tol. alcanzada (≤ {tol:g})"
                 break
             elif criterio_error == "porcentual" and (err_rel_pct is not None and err_rel_pct <= tol):
-                motivo = f"Se alcanzó la tolerancia en Error Relativo ({err_rel_pct:.4f}% <= {tol:g}%)"
+                motivo = f"Tol. % alcanzada (≤ {tol:g}%)"
                 break
 
         if fa * fc < 0:

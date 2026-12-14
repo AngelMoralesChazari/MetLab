@@ -8,7 +8,19 @@ from ui.components.sidebar import Sidebar
 from ui.views.home_view import HomeView
 from ui.views.biseccion_view import BiseccionView
 from ui.views.falsa_posicion_view import FalsaPosicionView
+from ui.views.punto_fijo_view import PuntoFijoView
+from ui.views.newton_raphson_view import NewtonRaphsonView
 from ui.views.secante_view import SecanteView
+from ui.views.secante_modificado_view import SecanteModificadoView
+from ui.views.raices_multiples_views import (
+    NewtonMultiplicidadView,
+    NewtonAuxiliarUView,
+    SecanteMultiplesView,
+)
+from ui.views.sistemas_views import (
+    PuntoFijoSistemaView,
+    NewtonSistemaView,
+)
 from ui.views.comparacion_view import ComparacionView
 
 
@@ -22,7 +34,6 @@ class MetLabApp(ctk.CTk):
         self.geometry("1280x800")
         self.minsize(1100, 700)
 
-        # Cargar preferencia de tema guardada
         modo_guardado = self._cargar_preferencia_tema()
         ctk.set_appearance_mode(modo_guardado)
         ctk.set_default_color_theme("blue")
@@ -31,7 +42,6 @@ class MetLabApp(ctk.CTk):
         self._centrar_ventana(1280, 800)
         self._crear_layout()
 
-        # Ajustar estado del switch
         if modo_guardado.lower() == "dark":
             self.sidebar.switch_theme.select()
         else:
@@ -63,7 +73,6 @@ class MetLabApp(ctk.CTk):
             pass
 
     def _crear_layout(self):
-        # 1. Sidebar izquierda fija
         self.sidebar = Sidebar(
             master=self,
             on_navigate=self.navegar_a,
@@ -71,16 +80,22 @@ class MetLabApp(ctk.CTk):
         )
         self.sidebar.pack(side="left", fill="y")
 
-        # 2. Contenedor de vistas
         self.contenedor_vistas = ctk.CTkFrame(self, fg_color=THEME["bg_app"], corner_radius=0)
         self.contenedor_vistas.pack(side="right", fill="both", expand=True)
 
-        # Instanciar vistas
         self.vistas = {
             "home": HomeView(self.contenedor_vistas, on_select_method=self._on_select_from_home),
             "biseccion": BiseccionView(self.contenedor_vistas),
             "falsa_posicion": FalsaPosicionView(self.contenedor_vistas),
+            "punto_fijo": PuntoFijoView(self.contenedor_vistas),
+            "newton_raphson": NewtonRaphsonView(self.contenedor_vistas),
             "secante": SecanteView(self.contenedor_vistas),
+            "secante_modificado": SecanteModificadoView(self.contenedor_vistas),
+            "nr_multiplicidad": NewtonMultiplicidadView(self.contenedor_vistas),
+            "nr_auxiliar_u": NewtonAuxiliarUView(self.contenedor_vistas),
+            "secante_multiples": SecanteMultiplesView(self.contenedor_vistas),
+            "punto_fijo_sistema": PuntoFijoSistemaView(self.contenedor_vistas),
+            "newton_sistema": NewtonSistemaView(self.contenedor_vistas),
             "comparacion": ComparacionView(self.contenedor_vistas),
         }
 
@@ -95,11 +110,9 @@ class MetLabApp(ctk.CTk):
         if self.vista_actual == clave:
             return
 
-        # Ocultar vista previa
         if self.vista_actual and self.vista_actual in self.vistas:
             self.vistas[self.vista_actual].pack_forget()
 
-        # Mostrar nueva vista con transición limpia
         vista = self.vistas.get(clave)
         if vista:
             vista.pack(fill="both", expand=True)
@@ -111,7 +124,6 @@ class MetLabApp(ctk.CTk):
         self._guardar_preferencia_tema(nuevo_modo)
         aplicar_tema(nuevo_modo)
 
-        # Notificar a las vistas para refrescar tablas y gráficas
         for vista in self.vistas.values():
             if hasattr(vista, "actualizar_estilo_modo"):
                 vista.actualizar_estilo_modo(nuevo_modo)

@@ -24,7 +24,12 @@ THEME = {
     # Acentos por método numérico
     "accent_biseccion": ("#F59E0B", "#F59E0B"),      # Ámbar
     "accent_falsa_posicion": ("#10B981", "#10B981"), # Esmeralda
-    "accent_secante": ("#8B5CF6", "#8B5CF6"),        # Violeta
+    "accent_punto_fijo": ("#06B6D4", "#22D3EE"),     # Cian
+    "accent_newton": ("#3B82F6", "#60A5FA"),         # Azul
+    "accent_secante": ("#8B5CF6", "#A78BFA"),        # Violeta
+    "accent_secante_mod": ("#6366F1", "#818CF8"),    # Índigo
+    "accent_multiples": ("#EC4899", "#F472B6"),      # Rosa / Magenta (Raíces Múltiples)
+    "accent_sistemas": ("#EA580C", "#FB923C"),       # Naranja (Sistemas No Lineales)
     "accent_comparar": ("#0284C7", "#38BDF8"),       # Celeste
 
     # Estados semánticos
