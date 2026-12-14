@@ -5,6 +5,7 @@ from ui.components.card import Card
 from ui.components.stat_card import StatCard
 from ui.components.toast import Toast
 from ui.components.plot_panel import PlotPanel
+from ui.components.math_keyboard import MathKeyboard
 from core.comun import crear_funcion, parsear_tolerancia
 from core.biseccion import biseccion
 from core.falsa_posicion import falsa_posicion
@@ -109,8 +110,18 @@ class ComparacionView(ctk.CTkFrame):
         self.plot_panel = PlotPanel(self)
         self.plot_panel.pack(fill="both", expand=True, padx=24, pady=(0, 16))
 
+        # Teclado Matemático Virtual
+        self.math_keyboard = MathKeyboard(self, on_confirm=self.comparar)
+        self.entry_f.bind(
+            "<FocusIn>",
+            lambda _e: self.math_keyboard.mostrar_para(
+                self.entry_f, side="bottom", fill="x", padx=24, pady=(0, 12), before=self.plot_panel
+            )
+        )
+
     def comparar(self):
         self.toast.ocultar()
+        self.math_keyboard.ocultar()
         try:
             f = crear_funcion(self.entry_f.get())
             x1 = float(self.entry_x1.get())

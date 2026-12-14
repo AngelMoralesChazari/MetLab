@@ -9,6 +9,7 @@ from ui.components.stat_card import StatCard
 from ui.components.toast import Toast
 from ui.components.iter_table import IterTable
 from ui.components.plot_panel import PlotPanel
+from ui.components.math_keyboard import MathKeyboard
 from core.comun import crear_funcion, parsear_tolerancia
 
 
@@ -135,6 +136,18 @@ class BaseMethodView(ctk.CTkFrame):
         self.plot_panel = PlotPanel(self.split_pane)
         self.plot_panel.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
 
+        # Teclado Matemático Virtual dentro del espacio de la Tabla de Iteraciones
+        self.math_keyboard = MathKeyboard(card_tabla, on_confirm=self.ejecutar_calculo)
+        for clave_campo in ("f", "g", "df", "d2f"):
+            if clave_campo in self.campos_entry:
+                entry_w = self.campos_entry[clave_campo]
+                entry_w.bind(
+                    "<FocusIn>",
+                    lambda _e, w=entry_w: self.math_keyboard.mostrar_para(
+                        w, side="bottom", fill="x", padx=10, pady=(0, 10), before=self.tabla
+                    )
+                )
+
     def _construir_campos_entrada(self, parent):
         """Sobrescribir o configurar campos específicos en las subclases."""
         pass
@@ -149,6 +162,7 @@ class BaseMethodView(ctk.CTkFrame):
 
     def ejecutar_calculo(self):
         self.toast.ocultar()
+        self.math_keyboard.ocultar()
         # Resetear bordes de validación
         for entry in self.campos_entry.values():
             entry.configure(border_color=THEME["border"])

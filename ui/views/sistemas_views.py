@@ -9,6 +9,7 @@ from ui.components.stat_card import StatCard
 from ui.components.toast import Toast
 from ui.components.iter_table import IterTable
 from ui.components.plot_panel import PlotPanel
+from ui.components.math_keyboard import MathKeyboard
 from core.comun import crear_funcion_multivariable, parsear_tolerancia
 from core.sistemas_no_lineales import punto_fijo_sistema, newton_raphson_sistema
 
@@ -207,6 +208,16 @@ class _BaseSistemaView(ctk.CTkFrame):
         self.plot_panel = PlotPanel(split)
         self.plot_panel.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
 
+        # Teclado Matemático Virtual dentro del espacio de la Tabla de Iteraciones
+        self.math_keyboard = MathKeyboard(card_tabla, on_confirm=self.ejecutar_calculo)
+        for e_eq in self.eq_entries:
+            e_eq.bind(
+                "<FocusIn>",
+                lambda _e, w=e_eq: self.math_keyboard.mostrar_para(
+                    w, side="bottom", fill="x", padx=10, pady=(0, 10), before=self.tabla_container
+                )
+            )
+
     def _cambiar_dimension(self, seleccion):
         self.num_vars = 3 if "3" in seleccion else 2
         if self.num_vars == 3:
@@ -237,6 +248,7 @@ class _BaseSistemaView(ctk.CTkFrame):
 
     def ejecutar_calculo(self):
         self.toast.ocultar()
+        self.math_keyboard.ocultar()
         for e in self.eq_entries + self.init_entries + [self.entry_tol, self.entry_iter]:
             e.configure(border_color=THEME["border"])
 
