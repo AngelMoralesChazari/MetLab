@@ -1,9 +1,13 @@
-name: Compilar MetLab para Windows
+name: Compilar y Publicar MetLab para Windows
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-windows:
@@ -29,8 +33,20 @@ jobs:
         run: |
           pyinstaller --clean --noconfirm MetLab.spec
 
-      - name: Subir aplicación ejecutable de Windows (Portable)
+      - name: Comprimir MetLab-Windows.zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/MetLab/*" -DestinationPath "MetLab-Windows.zip" -Force
+
+      - name: Subir artefacto en GitHub Actions
         uses: actions/upload-artifact@v4
         with:
           name: MetLab-Windows
           path: dist/MetLab/
+
+      - name: Publicar en GitHub Releases (si es un tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: MetLab-Windows.zip
+          generate_release_notes: true
