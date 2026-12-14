@@ -31,6 +31,7 @@ class MetLabApp(ctk.CTk):
 
     def __init__(self):
         super().__init__()
+        self.withdraw()  # Ocultar mientras se construye la UI para evitar parpadeo inicial
         self.title("MetLab - Laboratorio de Métodos Numéricos")
         self.geometry("1280x800")
         self.minsize(1100, 700)
@@ -40,13 +41,15 @@ class MetLabApp(ctk.CTk):
         ctk.set_default_color_theme("blue")
         aplicar_tema(modo_guardado)
 
-        self._centrar_ventana(1280, 800)
         self._crear_layout()
 
         if modo_guardado.lower() == "dark":
             self.sidebar.switch_theme.select()
         else:
             self.sidebar.switch_theme.deselect()
+
+        self._centrar_ventana(1280, 800)
+        self.deiconify()  # Mostrar ventana ya completamente renderizada
 
     def _centrar_ventana(self, ancho, alto):
         self.update_idletasks()
@@ -84,21 +87,25 @@ class MetLabApp(ctk.CTk):
         self.contenedor_vistas = ctk.CTkFrame(self, fg_color=THEME["bg_app"], corner_radius=0)
         self.contenedor_vistas.pack(side="right", fill="both", expand=True)
 
+        # Fábrica de vistas bajo demanda (lazy loading) para arranque instantáneo
+        self._view_factories = {
+            "biseccion": lambda: BiseccionView(self.contenedor_vistas),
+            "falsa_posicion": lambda: FalsaPosicionView(self.contenedor_vistas),
+            "punto_fijo": lambda: PuntoFijoView(self.contenedor_vistas),
+            "newton_raphson": lambda: NewtonRaphsonView(self.contenedor_vistas),
+            "secante": lambda: SecanteView(self.contenedor_vistas),
+            "secante_modificado": lambda: SecanteModificadoView(self.contenedor_vistas),
+            "nr_multiplicidad": lambda: NewtonMultiplicidadView(self.contenedor_vistas),
+            "nr_auxiliar_u": lambda: NewtonAuxiliarUView(self.contenedor_vistas),
+            "secante_multiples": lambda: SecanteMultiplesView(self.contenedor_vistas),
+            "punto_fijo_sistema": lambda: PuntoFijoSistemaView(self.contenedor_vistas),
+            "newton_sistema": lambda: NewtonSistemaView(self.contenedor_vistas),
+            "taylor": lambda: TaylorView(self.contenedor_vistas),
+            "comparacion": lambda: ComparacionView(self.contenedor_vistas),
+        }
+
         self.vistas = {
             "home": HomeView(self.contenedor_vistas, on_select_method=self._on_select_from_home),
-            "biseccion": BiseccionView(self.contenedor_vistas),
-            "falsa_posicion": FalsaPosicionView(self.contenedor_vistas),
-            "punto_fijo": PuntoFijoView(self.contenedor_vistas),
-            "newton_raphson": NewtonRaphsonView(self.contenedor_vistas),
-            "secante": SecanteView(self.contenedor_vistas),
-            "secante_modificado": SecanteModificadoView(self.contenedor_vistas),
-            "nr_multiplicidad": NewtonMultiplicidadView(self.contenedor_vistas),
-            "nr_auxiliar_u": NewtonAuxiliarUView(self.contenedor_vistas),
-            "secante_multiples": SecanteMultiplesView(self.contenedor_vistas),
-            "punto_fijo_sistema": PuntoFijoSistemaView(self.contenedor_vistas),
-            "newton_sistema": NewtonSistemaView(self.contenedor_vistas),
-            "taylor": TaylorView(self.contenedor_vistas),
-            "comparacion": ComparacionView(self.contenedor_vistas),
         }
 
         self.vista_actual = None
@@ -114,6 +121,9 @@ class MetLabApp(ctk.CTk):
 
         if self.vista_actual and self.vista_actual in self.vistas:
             self.vistas[self.vista_actual].pack_forget()
+
+        if clave not in self.vistas and clave in self._view_factories:
+            self.vistas[clave] = self._view_factories[clave]()
 
         vista = self.vistas.get(clave)
         if vista:
