@@ -52,7 +52,7 @@ class HomeView(ctk.CTkFrame):
         self.filtro_var = ctk.StringVar(value="Todos")
         self.seg_filtro = ctk.CTkSegmentedButton(
             wrapper,
-            values=["Todos", "Cerrados", "Abiertos", "Raíces Múltiples", "Sistemas"],
+            values=["Todos", "Cerrados", "Abiertos", "Raíces Múltiples", "Sistemas", "Series"],
             variable=self.filtro_var,
             command=self._filtrar_tarjetas,
             font=ctk.CTkFont(family=FONTS["body_bold"][0], size=11, weight="bold"),
@@ -179,6 +179,16 @@ class HomeView(ctk.CTkFrame):
                 "cat": "Sistemas • Matriz Jacobiana",
                 "desc": "Resuelve sistemas no lineales usando series de Taylor multivariadas y el Jacobiano.",
                 "accent": THEME["accent_sistemas"],
+            },
+            # --- Series ---
+            {
+                "id": "taylor",
+                "grupo": "Series",
+                "icon": "Σ",
+                "title": "Serie de Taylor",
+                "cat": "Series • Expansión Polinomial",
+                "desc": "Calcula derivadas simbólicas, construye el polinomio Pₙ(x) alrededor de x₀ y analiza el error por orden.",
+                "accent": THEME["accent_taylor"],
             },
             # --- Comparativa ---
             {

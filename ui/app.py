@@ -21,6 +21,7 @@ from ui.views.sistemas_views import (
     PuntoFijoSistemaView,
     NewtonSistemaView,
 )
+from ui.views.taylor_view import TaylorView
 from ui.views.comparacion_view import ComparacionView
 
 
@@ -96,6 +97,7 @@ class MetLabApp(ctk.CTk):
             "secante_multiples": SecanteMultiplesView(self.contenedor_vistas),
             "punto_fijo_sistema": PuntoFijoSistemaView(self.contenedor_vistas),
             "newton_sistema": NewtonSistemaView(self.contenedor_vistas),
+            "taylor": TaylorView(self.contenedor_vistas),
             "comparacion": ComparacionView(self.contenedor_vistas),
         }
 
