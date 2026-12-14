@@ -1,5 +1,7 @@
 import os
+import sys
 import json
+import tkinter as tk
 import customtkinter as ctk
 
 from ui.theme import THEME
@@ -35,6 +37,7 @@ class MetLabApp(ctk.CTk):
         self.title("MetLab - Laboratorio de Métodos Numéricos")
         self.geometry("1280x800")
         self.minsize(1100, 700)
+        self._configurar_icono()
 
         modo_guardado = self._cargar_preferencia_tema()
         ctk.set_appearance_mode(modo_guardado)
@@ -50,6 +53,21 @@ class MetLabApp(ctk.CTk):
 
         self._centrar_ventana(1280, 800)
         self.deiconify()  # Mostrar ventana ya completamente renderizada
+        self.lift()
+        self.focus_force()
+
+    def _configurar_icono(self):
+        base_dir = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        png_path = os.path.join(base_dir, "assets", "MetLab.png")
+        ico_path = os.path.join(base_dir, "assets", "MetLab.ico")
+        try:
+            if os.path.exists(png_path):
+                self._app_icon = tk.PhotoImage(file=png_path)
+                self.iconphoto(True, self._app_icon)
+            if os.name == "nt" and os.path.exists(ico_path):
+                self.iconbitmap(ico_path)
+        except Exception:
+            pass
 
     def _centrar_ventana(self, ancho, alto):
         self.update_idletasks()
