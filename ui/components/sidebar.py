@@ -97,6 +97,9 @@ class Sidebar(ctk.CTkFrame):
                 ("punto_fijo_sistema", "{G}", "Punto Fijo Sist.", THEME["accent_sistemas"]),
                 ("newton_sistema", "J(X)", "Newton Sistemas", THEME["accent_sistemas"]),
             ]),
+            ("SERIES", [
+                ("taylor", "Σ", "Serie de Taylor", THEME["accent_taylor"]),
+            ]),
             ("ANÁLISIS", [
                 ("comparacion", "⚡", "Comparar", THEME["accent_comparar"]),
             ]),
