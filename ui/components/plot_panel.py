@@ -1,5 +1,6 @@
 import math
 from tkinter import filedialog
+import numpy as np
 import customtkinter as ctk
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -10,11 +11,11 @@ from ui.mpl_style import aplicar_tema
 
 class PlotPanel(ctk.CTkFrame):
     """
-    Panel de gráficas interactivo de alta fluidez (~60 FPS):
+    Panel de gráficas interactivo de alta fluidez (~60 FPS, basado en SerieTaylor):
     - Zoom fluido centrado en el cursor con rueda del ratón / trackpad o Ctrl + (+ / -).
-    - Botones rápidos +, −, Reset Zoom y Guardar PNG.
     - Desplazamiento (Pan) arrastrando con el ratón o con teclas de flecha.
-    - Soporte automático tanto para ejes lineales como escala logarítmica.
+    - Re-muestreo dinámico de funciones registradas para que NUNCA se corten al mover/alejar.
+    - Soporte automático para ejes lineales y escala logarítmica.
     """
     def __init__(self, master, **kwargs):
         super().__init__(
@@ -101,14 +102,22 @@ class PlotPanel(ctk.CTkFrame):
 
         self.current_draw_callback = None
 
-        # Estado de interacción fluida (Pan & Zoom)
+        # Registro de funciones continuas [(ax, line, func)] para re-muestreo infinito
+        self._dynamic_funcs = []
+
+        # Estado de interacción fluida (Paced Frame Rendering estilo SerieTaylor)
         self._pan_active = False
         self._pan_ax = None
         self._pan_start_px = (0.0, 0.0)
         self._pan_start_xlim = (0.0, 1.0)
         self._pan_start_ylim = (0.0, 1.0)
         self._last_ax = None
-        self._render_pending = False
+
+        self._target_ax = None
+        self._target_xlim = None
+        self._target_ylim = None
+        self._render_after_id = None
+        self._wheel_after_id = None
 
         # Eventos de Matplotlib
         self.canvas.mpl_connect("button_press_event", self._on_press)
@@ -116,7 +125,7 @@ class PlotPanel(ctk.CTkFrame):
         self.canvas.mpl_connect("button_release_event", self._on_release)
         self.canvas.mpl_connect("scroll_event", self._on_scroll)
 
-        # Atajos de teclado (Ctrl + +, Ctrl + -, flechas) sobre el canvas
+        # Atajos de teclado
         self.canvas_widget.bind("<Control-plus>", lambda _e: self.zoom_centro(0.82))
         self.canvas_widget.bind("<Control-equal>", lambda _e: self.zoom_centro(0.82))
         self.canvas_widget.bind("<Control-KP_Add>", lambda _e: self.zoom_centro(0.82))
@@ -127,14 +136,48 @@ class PlotPanel(ctk.CTkFrame):
         self.canvas_widget.bind("<Up>", lambda _e: self._pan_step(0.0, 0.12))
         self.canvas_widget.bind("<Down>", lambda _e: self._pan_step(0.0, -0.12))
 
-    def _schedule_render(self):
-        if not self._render_pending:
-            self._render_pending = True
-            self.after(16, self._flush_render)
+    def registrar_funcion(self, ax, line, func):
+        """Registra una curva (ax, Line2D, f(x)) para que se re-muestree al mover/alejar."""
+        self._dynamic_funcs.append((ax, line, func))
 
-    def _flush_render(self):
-        self._render_pending = False
-        self.canvas.draw_idle()
+    def _refrescar_curvas(self, ax_only=None, num_pts=400):
+        for ax, line, func in self._dynamic_funcs:
+            if ax_only is not None and ax is not ax_only:
+                continue
+            x0, x1 = ax.get_xlim()
+            span = max(abs(x1 - x0), 1e-6)
+            xs = np.linspace(x0 - span * 0.25, x1 + span * 0.25, num_pts)
+            ys = []
+            for x in xs:
+                try:
+                    v = func(float(x))
+                    ys.append(np.nan if isinstance(v, complex) else v)
+                except Exception:
+                    ys.append(np.nan)
+            line.set_data(xs, ys)
+
+    def _schedule_render(self):
+        if self._render_after_id is None:
+            self._render_after_id = self.after(16, self._do_render_frame)
+
+    def _do_render_frame(self):
+        self._render_after_id = None
+        if self._target_ax is not None and self._target_xlim is not None and self._target_ylim is not None:
+            self._target_ax.set_xlim(self._target_xlim)
+            self._target_ax.set_ylim(self._target_ylim)
+            self._refrescar_curvas(self._target_ax, num_pts=240)
+            self.canvas.draw()
+
+    def _on_wheel_stopped(self):
+        self._wheel_after_id = None
+        if self._render_after_id is not None:
+            self.after_cancel(self._render_after_id)
+            self._render_after_id = None
+        if self._target_ax is not None and self._target_xlim is not None and self._target_ylim is not None:
+            self._target_ax.set_xlim(self._target_xlim)
+            self._target_ax.set_ylim(self._target_ylim)
+            self._refrescar_curvas(self._target_ax, num_pts=500)
+            self.canvas.draw()
 
     def _get_target_ax(self):
         axes = self.fig.get_axes()
@@ -148,8 +191,14 @@ class PlotPanel(ctk.CTkFrame):
         if ax is None:
             return
 
+        if self._target_ax is ax and self._target_xlim is not None:
+            x0, x1 = self._target_xlim
+            y0, y1 = self._target_ylim
+        else:
+            x0, x1 = ax.get_xlim()
+            y0, y1 = ax.get_ylim()
+
         # Eje X
-        x0, x1 = ax.get_xlim()
         if ax.get_xscale() == "log" and x0 > 0 and x1 > 0 and cx > 0:
             lx0, lx1, lcx = math.log10(x0), math.log10(x1), math.log10(cx)
             nx0 = 10 ** (lcx - (lcx - lx0) * scale)
@@ -159,7 +208,6 @@ class PlotPanel(ctk.CTkFrame):
             nx1 = cx + (x1 - cx) * scale
 
         # Eje Y
-        y0, y1 = ax.get_ylim()
         if ax.get_yscale() == "log" and y0 > 0 and y1 > 0 and cy > 0:
             ly0, ly1, lcy = math.log10(y0), math.log10(y1), math.log10(cy)
             ny0 = 10 ** (lcy - (lcy - ly0) * scale)
@@ -169,9 +217,14 @@ class PlotPanel(ctk.CTkFrame):
             ny1 = cy + (y1 - cy) * scale
 
         if abs(nx1 - nx0) > 1e-12 and abs(ny1 - ny0) > 1e-15:
-            ax.set_xlim(nx0, nx1)
-            ax.set_ylim(ny0, ny1)
+            self._target_ax = ax
+            self._target_xlim = [nx0, nx1]
+            self._target_ylim = [ny0, ny1]
             self._schedule_render()
+
+            if self._wheel_after_id is not None:
+                self.after_cancel(self._wheel_after_id)
+            self._wheel_after_id = self.after(120, self._on_wheel_stopped)
 
     def zoom_centro(self, scale):
         ax = self._get_target_ax()
@@ -190,15 +243,19 @@ class PlotPanel(ctk.CTkFrame):
         x0, x1 = ax.get_xlim()
         y0, y1 = ax.get_ylim()
         dx = (x1 - x0) * frac_x
-        ax.set_xlim(x0 + dx, x1 + dx)
+        nx0, nx1 = x0 + dx, x1 + dx
         if ax.get_yscale() == "log" and y0 > 0 and y1 > 0:
             ly0, ly1 = math.log10(y0), math.log10(y1)
             dy = (ly1 - ly0) * frac_y
-            ax.set_ylim(10 ** (ly0 + dy), 10 ** (ly1 + dy))
+            ny0, ny1 = 10 ** (ly0 + dy), 10 ** (ly1 + dy)
         else:
             dy = (y1 - y0) * frac_y
-            ax.set_ylim(y0 + dy, y1 + dy)
-        self._schedule_render()
+            ny0, ny1 = y0 + dy, y1 + dy
+
+        self._target_ax = ax
+        self._target_xlim = [nx0, nx1]
+        self._target_ylim = [ny0, ny1]
+        self._on_wheel_stopped()
 
     def _on_scroll(self, event):
         ax = event.inaxes
@@ -217,6 +274,9 @@ class PlotPanel(ctk.CTkFrame):
             self._pan_start_px = (event.x, event.y)
             self._pan_start_xlim = event.inaxes.get_xlim()
             self._pan_start_ylim = event.inaxes.get_ylim()
+            self._target_ax = event.inaxes
+            self._target_xlim = list(self._pan_start_xlim)
+            self._target_ylim = list(self._pan_start_ylim)
             self.canvas_widget.configure(cursor="fleur")
 
     def _on_motion(self, event):
@@ -234,25 +294,25 @@ class PlotPanel(ctk.CTkFrame):
 
         x0, x1 = self._pan_start_xlim
         dx_data = dx_px * ((x1 - x0) / max(bbox.width, 1.0))
-        ax.set_xlim(x0 - dx_data, x1 - dx_data)
+        self._target_xlim = [x0 - dx_data, x1 - dx_data]
 
         y0, y1 = self._pan_start_ylim
         if ax.get_yscale() == "log" and y0 > 0 and y1 > 0:
             ly0, ly1 = math.log10(y0), math.log10(y1)
             dly = dy_px * ((ly1 - ly0) / max(bbox.height, 1.0))
-            ax.set_ylim(10 ** (ly0 - dly), 10 ** (ly1 - dly))
+            self._target_ylim = [10 ** (ly0 - dly), 10 ** (ly1 - dly)]
         else:
             dy_data = dy_px * ((y1 - y0) / max(bbox.height, 1.0))
-            ax.set_ylim(y0 - dy_data, y1 - dy_data)
+            self._target_ylim = [y0 - dy_data, y1 - dy_data]
 
         self._schedule_render()
 
     def _on_release(self, _event):
         if self._pan_active:
             self._pan_active = False
-            self._pan_ax = None
             self.canvas_widget.configure(cursor="hand2")
-            self.canvas.draw_idle()
+            self._on_wheel_stopped()
+            self._pan_ax = None
 
     def reset_zoom(self):
         if self.current_draw_callback:
@@ -274,7 +334,11 @@ class PlotPanel(ctk.CTkFrame):
             modo = ctk.get_appearance_mode()
             aplicar_tema(modo)
             self.fig.clear()
+            self._dynamic_funcs.clear()
             self._last_ax = None
+            self._target_ax = None
+            self._target_xlim = None
+            self._target_ylim = None
             self.current_draw_callback(self.fig)
             self.fig.tight_layout()
             self.canvas.draw()
