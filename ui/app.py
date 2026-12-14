@@ -119,6 +119,8 @@ class MetLabApp(ctk.CTk):
         if vista:
             vista.pack(fill="both", expand=True)
             self.vista_actual = clave
+            if clave == "taylor" and hasattr(vista, "lanzar_si_no_esta_abierto"):
+                vista.lanzar_si_no_esta_abierto()
 
     def alternar_tema(self):
         nuevo_modo = "Dark" if self.sidebar.switch_theme.get() == 1 else "Light"
