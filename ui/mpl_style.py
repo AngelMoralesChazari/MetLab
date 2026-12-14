@@ -18,6 +18,11 @@ def aplicar_tema(modo="light"):
     grid_color = THEME["border"][idx]
 
     mpl.rcParams.update({
+        # Optimizaciones de rasterización de alta velocidad (fluidez en Windows)
+        "path.simplify": True,
+        "path.simplify_threshold": 1.0,
+        "agg.path.chunksize": 20000,
+
         # Fondo
         "figure.facecolor": bg_surface,
         "axes.facecolor": bg_surface,
