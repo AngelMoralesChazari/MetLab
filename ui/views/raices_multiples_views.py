@@ -11,7 +11,7 @@ from core.raices_multiples import (
 )
 
 
-def _graficar_raices_multiples(fig, accent_color, titulo, f, x_pts, errs, ns, raiz):
+def _graficar_raices_multiples(fig, plot_panel, accent_color, titulo, f, x_pts, errs, ns, raiz):
     ax1 = fig.add_subplot(211)
     ax2 = fig.add_subplot(212)
 
@@ -26,7 +26,8 @@ def _graficar_raices_multiples(fig, accent_color, titulo, f, x_pts, errs, ns, ra
         except Exception:
             ys.append(np.nan)
 
-    ax1.plot(xs, ys, color=accent_color[0], lw=2.2, label="f(x)")
+    line_f, = ax1.plot(xs, ys, color=accent_color[0], lw=2.2, label="f(x)")
+    plot_panel.registrar_funcion(ax1, line_f, f)
     ax1.axhline(0, color="gray", lw=0.8, ls="--")
     ax1.scatter(x_pts, [f(x) for x in x_pts], c=range(len(x_pts)), cmap="viridis", s=35, zorder=4, label="Iteraciones")
     ax1.scatter([raiz], [f(raiz)], color="#EF4444", s=95, marker="*", zorder=5, label=f"Raíz múltiple ≈ {raiz:.5f}")
@@ -186,7 +187,7 @@ class NewtonMultiplicidadView(BaseMethodView):
 
     def _dibujar_grafica(self, fig, datos, filas, raiz):
         _graficar_raices_multiples(
-            fig, self.accent_color,
+            fig, self.plot_panel, self.accent_color,
             f"Newton-Raphson Modificado (m = {datos['m']:g})",
             datos["f"], [r[1] for r in filas] + [raiz], [r[6] for r in filas], [r[0] for r in filas], raiz
         )
@@ -331,7 +332,7 @@ class NewtonAuxiliarUView(BaseMethodView):
 
     def _dibujar_grafica(self, fig, datos, filas, raiz):
         _graficar_raices_multiples(
-            fig, self.accent_color,
+            fig, self.plot_panel, self.accent_color,
             "Newton-Raphson con Función Auxiliar u(x)",
             datos["f"], [r[1] for r in filas] + [raiz], [r[6] for r in filas], [r[0] for r in filas], raiz
         )
@@ -478,7 +479,7 @@ class SecanteMultiplesView(BaseMethodView):
 
     def _dibujar_grafica(self, fig, datos, filas, raiz):
         _graficar_raices_multiples(
-            fig, self.accent_color,
+            fig, self.plot_panel, self.accent_color,
             "Secante para Raíces Múltiples (sobre u(x))",
             datos["f"], [datos["x_prev"], datos["x_curr"]] + [r[3] for r in filas],
             [r[7] for r in filas], [r[0] for r in filas], raiz

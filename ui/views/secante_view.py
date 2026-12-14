@@ -178,7 +178,8 @@ class SecanteView(BaseMethodView):
             except Exception:
                 ys.append(np.nan)
 
-        ax1.plot(xs, ys, color=self.accent_color[0], lw=2.2, label="f(x)")
+        line_f, = ax1.plot(xs, ys, color=self.accent_color[0], lw=2.2, label="f(x)")
+        self.plot_panel.registrar_funcion(ax1, line_f, f)
         ax1.axhline(0, color="gray", lw=0.8, ls="--")
 
         for r in filas[:3]:

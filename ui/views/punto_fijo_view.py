@@ -197,7 +197,8 @@ class PuntoFijoView(BaseMethodView):
                 except Exception:
                     ys_f.append(np.nan)
 
-            ax1.plot(xs, ys_f, color=self.accent_color[0], lw=2.2, label=r"$f(x)$")
+            line_f, = ax1.plot(xs, ys_f, color=self.accent_color[0], lw=2.2, label=r"$f(x)$")
+            self.plot_panel.registrar_funcion(ax1, line_f, f_orig)
             ax1.axhline(0, color="gray", ls="--", lw=0.9)
 
             # Puntos de iteración sobre f(x)
@@ -227,8 +228,10 @@ class PuntoFijoView(BaseMethodView):
                 except Exception:
                     ys_g.append(np.nan)
 
-            ax1.plot(xs, xs, color="gray", ls="--", lw=1.4, label=r"$y = x$")
-            ax1.plot(xs, ys_g, color=self.accent_color[0], lw=2.2, label=r"$y = g(x)$")
+            line_id, = ax1.plot(xs, xs, color="gray", ls="--", lw=1.4, label=r"$y = x$")
+            line_g, = ax1.plot(xs, ys_g, color=self.accent_color[0], lw=2.2, label=r"$y = g(x)$")
+            self.plot_panel.registrar_funcion(ax1, line_id, lambda x: x)
+            self.plot_panel.registrar_funcion(ax1, line_g, g)
 
             # Diagrama de telaraña (cobweb) de las iteraciones dentro de la ventana visible
             for r in filas[:8]:
