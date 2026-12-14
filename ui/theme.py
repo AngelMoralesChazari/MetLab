@@ -30,6 +30,7 @@ THEME = {
     "accent_secante_mod": ("#6366F1", "#818CF8"),    # Índigo
     "accent_multiples": ("#EC4899", "#F472B6"),      # Rosa / Magenta (Raíces Múltiples)
     "accent_sistemas": ("#EA580C", "#FB923C"),       # Naranja (Sistemas No Lineales)
+    "accent_taylor": ("#0D9488", "#2DD4BF"),         # Turquesa (Serie de Taylor)
     "accent_comparar": ("#0284C7", "#38BDF8"),       # Celeste
 
     # Estados semánticos
